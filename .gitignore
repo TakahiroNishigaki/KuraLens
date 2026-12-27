@@ -1,0 +1,6 @@
+.claude/
+.vscode/
+.venv/
+CLAUDE.md
+pg/
+dummy_data/
