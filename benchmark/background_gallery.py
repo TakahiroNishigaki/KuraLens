@@ -14,6 +14,7 @@ SMALL_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 THUMB_SIZE = 160
 SMALL_IMAGE_SIZE = 256
 THREADPOOL = QThreadPool.globalInstance()
+print(THREADPOOL.maxThreadCount())
 
 # Signal専用のクラス
 class TaskSignals(QObject):
@@ -31,7 +32,6 @@ class BackgroundTask(QRunnable):
 
     def run(self):
         # 縮小版の画像を保存
-        print(f'{self.row = }')
         small_image = QImage(self.src_path).scaled(
             SMALL_IMAGE_SIZE, SMALL_IMAGE_SIZE,
             Qt.AspectRatioMode.KeepAspectRatio,
@@ -58,6 +58,7 @@ class ThumbnailModel(QAbstractListModel):
         # 画像が準備中の時の仮画像
         self.placeholder = QPixmap(THUMB_SIZE, THUMB_SIZE)
         self.placeholder.fill(Qt.GlobalColor.darkGray)
+        self.started = time.perf_counter()
 
 
     def rowCount(self, parent=QModelIndex()):
@@ -112,6 +113,10 @@ class ThumbnailModel(QAbstractListModel):
         # 変更は1つしかないので同じindexを2つ入れている
         self.dataChanged.emit(index, index)
         self.loading.discard(row)
+
+        if not self.loading:
+            now = time.perf_counter()
+            print(f"表示範囲内の画像がすべて表示されるまでの時間: {now - self.started:.3f}")
 
 class VisibleGallery(QWidget):
     def __init__(self):
