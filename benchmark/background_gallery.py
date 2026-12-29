@@ -159,6 +159,7 @@ class VisibleGallery(QWidget):
 
         # ここでは画像を読まない。パスの一覧だけを渡す
         paths = sorted(IMAGE_DIR.glob("*.png"))
+        THREADPOOL.clear()
         self.model = ThumbnailModel(paths)
         self.view.setModel(self.model)
 
