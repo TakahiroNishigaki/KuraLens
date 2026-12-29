@@ -6,11 +6,11 @@ from pathlib import Path
 
 from PySide6.QtCore import QAbstractListModel, QModelIndex, QSize, Qt, QTimer,QRunnable,QObject,Signal,Slot,QThreadPool
 from PySide6.QtGui import QPixmap,QImage
-from PySide6.QtWidgets import QApplication, QLabel, QListView, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QListView, QPushButton, QVBoxLayout, QWidget,QComboBox
 
-IMAGE_DIR = Path(__file__).resolve().parent.parent / "dummy_data" / "project_300"
-SMALL_IMAGE_DIR = Path(__file__).resolve().parent.parent / "dummy_data" / "project_small_300"
-SMALL_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+PROJECT_NAME_LIST = ["100", "300", "1000"]
+CURRENT_PROJECT = "1000"
+IMAGE_ROOT = Path(__file__).resolve().parent.parent / "dummy_data"
 THUMB_SIZE = 160
 SMALL_IMAGE_SIZE = 256
 THREADPOOL = QThreadPool.globalInstance()
@@ -48,9 +48,10 @@ class BackgroundTask(QRunnable):
 class ThumbnailModel(QAbstractListModel):
     """一覧から聞かれたことに答える係。画像は、聞かれたときに初めて読む。"""
 
-    def __init__(self, paths):
+    def __init__(self, paths, small_image_dir):
         super().__init__()
         self.paths = paths
+        self.small_image_dir = small_image_dir
         # 一度読んだ画像を覚えておく{行番号: 画像}
         self.cache = {}
         # 二重でBackgroundTaskに発注しないようにするためのset
@@ -59,6 +60,7 @@ class ThumbnailModel(QAbstractListModel):
         self.placeholder = QPixmap(THUMB_SIZE, THUMB_SIZE)
         self.placeholder.fill(Qt.GlobalColor.darkGray)
         self.started = time.perf_counter()
+
 
 
     def rowCount(self, parent=QModelIndex()):
@@ -83,7 +85,7 @@ class ThumbnailModel(QAbstractListModel):
                 return self.placeholder
             # small imageのパスを作成
             small_image_name = "_".join([self.paths[row].stem, "256.png"])
-            small_image_path = os.path.join(SMALL_IMAGE_DIR, small_image_name)
+            small_image_path = os.path.join(self.small_image_dir, small_image_name)
 
             # 縮小版imageがない場合は作成
             # サイズは256
@@ -125,6 +127,7 @@ class VisibleGallery(QWidget):
         self.resize(1100, 750)
 
         self.clock = QLabel()
+        self.combo_box = QComboBox()
         self.button = QPushButton("プロジェクトを開く")
         self.button.clicked.connect(self.open_project)
         self.result = QLabel("ボタンを押すと計測します")
@@ -139,8 +142,12 @@ class VisibleGallery(QWidget):
         # 「全部同じ大きさ」と伝える。これがないと、大きさを調べるために300枚全部を読んでしまう
         self.view.setUniformItemSizes(True)
 
+        self.combo_box.addItems(PROJECT_NAME_LIST)
+        combo_box_index = self.combo_box.findText(CURRENT_PROJECT)
+        self.combo_box.setCurrentIndex(combo_box_index)
+
         layout = QVBoxLayout(self)
-        for widget in (self.clock, self.button, self.result, self.view):
+        for widget in (self.clock, self.combo_box, self.button, self.result, self.view):
             layout.addWidget(widget)
 
         self.started = self.last_tick = time.perf_counter()
@@ -162,10 +169,16 @@ class VisibleGallery(QWidget):
     def open_project(self):
         start = time.perf_counter()
 
+        # プロジェクトごとのdirを作る
+        current_project = self.combo_box.currentText()
+        image_dir = Path(IMAGE_ROOT / f"project_{current_project}")
+        small_image_dir = Path(IMAGE_ROOT / f"project_{current_project}_256")
+        small_image_dir.mkdir(parents=True, exist_ok=True)
+
         # ここでは画像を読まない。パスの一覧だけを渡す
-        paths = sorted(IMAGE_DIR.glob("*.png"))
+        paths = sorted(image_dir.glob("*.png"))
         THREADPOOL.clear()
-        self.model = ThumbnailModel(paths)
+        self.model = ThumbnailModel(paths, small_image_dir)
         self.view.setModel(self.model)
 
         self.view.viewport().repaint()  # 対策なしと同じく、描き終わるまで待つ
