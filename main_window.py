@@ -1,16 +1,21 @@
 """対策1: 見える分だけ読む一覧画面。表示までの時間と、スクロール中の停止を測る。"""
-import os
-import sys
+
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, QSize, Qt, QTimer,QRunnable,QObject,Signal,Slot,QThreadPool
-from PySide6.QtGui import QPixmap,QImage
-from PySide6.QtWidgets import QApplication, QLabel, QListView, QPushButton, QVBoxLayout, QWidget,QComboBox,QMainWindow
+from PySide6.QtCore import QThreadPool, QTimer
+from PySide6.QtWidgets import (
+    QComboBox,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
-from settings import THUMB_SIZE, PROJECT_NAME_LIST,IMAGE_ROOT
-from thumbnail_view import ThumbnailView
+from settings import IMAGE_ROOT, PROJECT_NAME_LIST
 from thumbnail_model import ThumbnailModel
+from thumbnail_view import ThumbnailView
 
 
 class VisibleGallery(QMainWindow):

@@ -1,11 +1,8 @@
-import time
-from pathlib import Path
+from PySide6.QtCore import QSize
+from PySide6.QtWidgets import QListView
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, QSize, Qt, QTimer,QRunnable,QObject,Signal,Slot,QThreadPool
-from PySide6.QtGui import QPixmap,QImage
-from PySide6.QtWidgets import QApplication, QLabel, QListView, QPushButton, QVBoxLayout, QWidget,QComboBox
+from settings import THUMB_SIZE
 
-from settings import THUMB_SIZE, PROJECT_NAME_LIST
 
 class ThumbnailView(QListView):
     def __init__(self):

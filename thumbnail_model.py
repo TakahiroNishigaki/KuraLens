@@ -1,13 +1,14 @@
 import os
-import sys
 import time
-from pathlib import Path
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, QSize, Qt, QTimer,QRunnable,QObject,Signal,Slot,QThreadPool
-from PySide6.QtGui import QPixmap,QImage
-from PySide6.QtWidgets import QApplication, QLabel, QListView, QPushButton, QVBoxLayout, QWidget,QComboBox
+from PySide6.QtCore import (
+    QAbstractListModel,
+    QModelIndex,
+    Qt,
+)
+from PySide6.QtGui import QPixmap
 
-from settings import THUMB_SIZE
+from settings import THUMB_SIZE, SMALL_IMAGE_SIZE
 from thumbnail_task import BackgroundTask
 
 
@@ -27,8 +28,6 @@ class ThumbnailModel(QAbstractListModel):
         self.placeholder = QPixmap(THUMB_SIZE, THUMB_SIZE)
         self.placeholder.fill(Qt.GlobalColor.darkGray)
         self.started = time.perf_counter()
-
-
 
     def rowCount(self, parent=QModelIndex()):
         """「全部で何件ある？」に答える。"""
@@ -51,7 +50,7 @@ class ThumbnailModel(QAbstractListModel):
             if row in self.loading:
                 return self.placeholder
             # small imageのパスを作成
-            small_image_name = "_".join([self.paths[row].stem, "256.png"])
+            small_image_name = f"{self.paths[row].stem}_{SMALL_IMAGE_SIZE}.png"
             small_image_path = os.path.join(self.small_image_dir, small_image_name)
 
             # 縮小版imageがない場合は作成
@@ -64,19 +63,21 @@ class ThumbnailModel(QAbstractListModel):
                 return self.placeholder
             else:
                 self.cache[row] = QPixmap(small_image_path).scaled(
-                    THUMB_SIZE, THUMB_SIZE,
+                    THUMB_SIZE,
+                    THUMB_SIZE,
                     Qt.AspectRatioMode.KeepAspectRatio,
                     Qt.TransformationMode.SmoothTransformation,
                 )
         return self.cache.get(row)
 
     def on_loaded(self, row, image):
-        print(f'{row = }')
+        print(f"{row = }")
         pixmap = QPixmap.fromImage(image).scaled(
-                    THUMB_SIZE, THUMB_SIZE,
-                    Qt.AspectRatioMode.KeepAspectRatio,
-                    Qt.TransformationMode.SmoothTransformation,
-                )
+            THUMB_SIZE,
+            THUMB_SIZE,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
         self.cache[row] = pixmap
         index = self.index(row)
         # modelからviewにrepaintを依頼する
@@ -86,4 +87,6 @@ class ThumbnailModel(QAbstractListModel):
 
         if not self.loading:
             now = time.perf_counter()
-            print(f"表示範囲内の画像がすべて表示されるまでの時間: {now - self.started:.3f}")
+            print(
+                f"表示範囲内の画像がすべて表示されるまでの時間: {now - self.started:.3f}"
+            )
