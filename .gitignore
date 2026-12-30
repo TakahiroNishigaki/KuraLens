@@ -4,3 +4,4 @@
 CLAUDE.md
 pg/
 dummy_data/
+__pycache__/
