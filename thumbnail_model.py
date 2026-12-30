@@ -1,5 +1,4 @@
 import os
-import time
 
 from PySide6.QtCore import (
     QAbstractListModel,
@@ -8,7 +7,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QPixmap
 
-from settings import THUMB_SIZE, SMALL_IMAGE_SIZE
+from settings import SMALL_IMAGE_SIZE, THUMB_SIZE
 from thumbnail_task import BackgroundTask
 
 
@@ -27,7 +26,6 @@ class ThumbnailModel(QAbstractListModel):
         # 画像が準備中の時の仮画像
         self.placeholder = QPixmap(THUMB_SIZE, THUMB_SIZE)
         self.placeholder.fill(Qt.GlobalColor.darkGray)
-        self.started = time.perf_counter()
 
     def rowCount(self, parent=QModelIndex()):
         """「全部で何件ある？」に答える。"""
@@ -71,7 +69,6 @@ class ThumbnailModel(QAbstractListModel):
         return self.cache.get(row)
 
     def on_loaded(self, row, image):
-        print(f"{row = }")
         pixmap = QPixmap.fromImage(image).scaled(
             THUMB_SIZE,
             THUMB_SIZE,
@@ -84,9 +81,3 @@ class ThumbnailModel(QAbstractListModel):
         # 変更は1つしかないので同じindexを2つ入れている
         self.dataChanged.emit(index, index)
         self.loading.discard(row)
-
-        if not self.loading:
-            now = time.perf_counter()
-            print(
-                f"表示範囲内の画像がすべて表示されるまでの時間: {now - self.started:.3f}"
-            )

@@ -23,13 +23,11 @@ class BackgroundTask(QRunnable):
 
     def run(self):
         # 縮小版の画像を保存
-        small_image = create_small_image(
-            id(self), self.row, self.src_path, self.dst_path
-        )
+        small_image = create_small_image(id(self), self.src_path, self.dst_path)
         self.signals.result.emit(self.row, small_image)
 
 
-def create_small_image(id, row, src_path, dst_path):
+def create_small_image(id, src_path, dst_path):
     # 縮小版の画像を保存
     small_image = QImage(src_path).scaled(
         SMALL_IMAGE_SIZE,
